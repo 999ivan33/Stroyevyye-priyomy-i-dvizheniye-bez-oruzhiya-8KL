@@ -1,0 +1,2037 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>СИНХРОН: КОД ДВИЖЕНИЯ — GTA VI Vice City Tactical Drill (8 класс)</title>
+  <style>
+    /* ==========================================================================
+       1. ПАЛИТРА GTA VI (LEONIDA SUNSET / VICE CITY NEON) И ПЕРЕМЕННЫЕ
+       ========================================================================== */
+    :root {
+      --bg-night: #0b051d;
+      --bg-deep: #13082e;
+      --bg-panel: rgba(20, 10, 46, 0.92);
+      --bg-card: rgba(31, 16, 68, 0.95);
+      --bg-card-hover: rgba(46, 24, 96, 0.98);
+
+      --vice-pink: #ff2a85;
+      --vice-pink-glow: rgba(255, 42, 133, 0.5);
+      --vice-orange: #ff6b4a;
+      --vice-orange-glow: rgba(255, 107, 74, 0.5);
+      --vice-cyan: #00f5d4;
+      --vice-cyan-glow: rgba(0, 245, 212, 0.5);
+      --vice-gold: #ffd166;
+      --vice-gold-glow: rgba(255, 209, 102, 0.5);
+
+      /* ЦВЕТОВЫЕ ЯКОРИ СТОП (НЛП) */
+      --left-foot: #00f5d4;
+      --right-foot: #ff6b4a;
+
+      /* СВЕТОФОР КОМАНД */
+      --sig-yellow: #ffd166;
+      --sig-green: #00f5d4;
+      --sig-red: #ff2a85;
+
+      --text-main: #ffffff;
+      --text-muted: #d8c8f8;
+      --border-neon: rgba(255, 42, 133, 0.45);
+
+      --font-display: "Arial Black", "Impact", system-ui, -apple-system, sans-serif;
+      --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-night);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      position: relative;
+      background-image:
+        radial-gradient(circle at 85% 15%, rgba(255, 42, 133, 0.24) 0%, transparent 42%),
+        radial-gradient(circle at 15% 82%, rgba(0, 245, 212, 0.18) 0%, transparent 45%),
+        linear-gradient(180deg, #0b051d 0%, #190a38 55%, #260d42 100%);
+      transition: box-shadow 0.2s ease;
+    }
+
+    /* Визуальные полноэкранные вспышки светофора (вместо звука) */
+    body.flash-yellow { box-shadow: inset 0 0 90px 25px rgba(255, 209, 102, 0.65); }
+    body.flash-green  { box-shadow: inset 0 0 90px 25px rgba(0, 245, 212, 0.65); }
+    body.flash-red    { box-shadow: inset 0 0 90px 25px rgba(255, 42, 133, 0.7); }
+
+    /* Фоновый силуэт закатного солнца и пальм Vice City */
+    .vice-bg-decor {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+      opacity: 0.35;
+    }
+
+    /* ==========================================================================
+       2. ВЕРХНИЙ HUD-БАР GTA VI (ЗВЕЗДЫ РЕЙТИНГА, СИНХРОНИЗАЦИЯ, ЛЕГЕНДА ЯКОРЕЙ)
+       ========================================================================== */
+    .gta-hud {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(11, 5, 29, 0.94);
+      backdrop-filter: blur(12px);
+      border-bottom: 2px solid var(--vice-pink);
+      box-shadow: 0 4px 25px rgba(255, 42, 133, 0.28);
+      padding: 0.6rem 1rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.65rem;
+    }
+
+    .hud-brand {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      flex-wrap: wrap;
+    }
+
+    .vice-logo-badge {
+      background: linear-gradient(135deg, var(--vice-pink), var(--vice-orange));
+      color: #fff;
+      font-family: var(--font-display);
+      font-size: 0.95rem;
+      letter-spacing: 0.06em;
+      padding: 0.3rem 0.7rem;
+      border-radius: 6px;
+      text-transform: uppercase;
+      box-shadow: 0 0 14px var(--vice-pink-glow);
+      border: 1px solid #fff;
+    }
+
+    /* Постоянные цветовые якоря тела ЛЕВО / ПРАВО */
+    .foot-anchors-bar {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      background: rgba(0, 0, 0, 0.45);
+      padding: 0.28rem 0.6rem;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+
+    .foot-tag {
+      font-weight: 900;
+      font-size: 0.82rem;
+      padding: 0.2rem 0.5rem;
+      border-radius: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .foot-tag.left {
+      background: rgba(0, 245, 212, 0.16);
+      color: var(--left-foot);
+      border: 1.5px solid var(--left-foot);
+    }
+
+    .foot-tag.right {
+      background: rgba(255, 107, 74, 0.16);
+      color: var(--right-foot);
+      border: 1.5px solid var(--right-foot);
+    }
+
+    /* Прогресс этапов 0–5 */
+    .hud-stages {
+      display: flex;
+      align-items: center;
+      gap: 0.3rem;
+      flex-wrap: wrap;
+    }
+
+    .stage-chip {
+      font-family: var(--font-mono);
+      font-weight: 900;
+      font-size: 0.78rem;
+      padding: 0.28rem 0.55rem;
+      border-radius: 6px;
+      background: var(--bg-card);
+      border: 1.5px solid rgba(255, 255, 255, 0.15);
+      color: var(--text-muted);
+    }
+
+    .stage-chip.active {
+      border-color: var(--vice-cyan);
+      color: var(--vice-cyan);
+      background: rgba(0, 245, 212, 0.15);
+      box-shadow: 0 0 12px var(--vice-cyan-glow);
+    }
+
+    .stage-chip.done {
+      border-color: var(--vice-gold);
+      color: var(--vice-gold);
+      background: rgba(255, 209, 102, 0.15);
+    }
+
+    /* Звезды рейтинга GTA VI (0.0 – 5.0 баллов) и шкала синхронизации */
+    .hud-stats {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .gta-stars-box {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      background: rgba(0, 0, 0, 0.5);
+      border: 1.5px solid var(--vice-gold);
+      padding: 0.28rem 0.65rem;
+      border-radius: 8px;
+    }
+
+    .stars-row {
+      display: flex;
+      gap: 2px;
+      font-size: 1.15rem;
+      line-height: 1;
+    }
+
+    .star-icon {
+      color: rgba(255, 255, 255, 0.2);
+      transition: color 0.3s, text-shadow 0.3s, transform 0.3s;
+    }
+
+    .star-icon.lit {
+      color: var(--vice-gold);
+      text-shadow: 0 0 10px var(--vice-gold-glow);
+      transform: scale(1.08);
+    }
+
+    .score-readout {
+      font-family: var(--font-display);
+      font-size: 1.05rem;
+      color: var(--vice-gold);
+    }
+
+    .sync-box {
+      display: flex;
+      flex-direction: column;
+      min-width: 96px;
+    }
+
+    .sync-label {
+      font-size: 0.68rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--vice-cyan);
+      letter-spacing: 0.05em;
+    }
+
+    .sync-track {
+      width: 100%;
+      height: 8px;
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 99px;
+      overflow: hidden;
+      margin-top: 2px;
+    }
+
+    .sync-fill {
+      height: 100%;
+      width: 50%;
+      background: linear-gradient(90deg, var(--vice-pink), var(--vice-cyan));
+      transition: width 0.35s ease;
+    }
+
+    /* ==========================================================================
+       3. ОСНОВНОЙ КОНТЕЙНЕР И МОНИТОР ЖЕСТОВ УЧИТЕЛЯ + НЛП-ЯКОРЕЙ
+       ========================================================================== */
+    .wrapper {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 1rem 1rem 4.5rem;
+      flex: 1;
+    }
+
+    .screen {
+      display: none;
+      animation: fadeSlideUp 0.32s ease forwards;
+    }
+
+    .screen.active {
+      display: block;
+    }
+
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ПОСТОЯННЫЙ МОНИТОР ЖЕСТОВ УЧИТЕЛЯ И НЛП-ЯКОРЕЙ НА КАЖДОМ ЭТАПЕ */
+    .teacher-monitor {
+      background: linear-gradient(135deg, rgba(255, 42, 133, 0.16) 0%, rgba(20, 10, 46, 0.96) 55%, rgba(0, 245, 212, 0.14) 100%);
+      border: 2.5px solid var(--vice-gold);
+      border-radius: 16px;
+      padding: 0.95rem 1.15rem;
+      margin-bottom: 1.15rem;
+      display: grid;
+      grid-template-columns: 118px 1fr;
+      gap: 1rem;
+      align-items: center;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55), 0 0 18px rgba(255, 209, 102, 0.18);
+    }
+
+    .gesture-art-frame {
+      width: 118px;
+      height: 118px;
+      background: #0b051d;
+      border: 2px solid var(--vice-cyan);
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      box-shadow: inset 0 0 18px rgba(0, 245, 212, 0.25);
+    }
+
+    .monitor-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin-bottom: 0.4rem;
+    }
+
+    .tag-teacher {
+      background: var(--vice-gold);
+      color: #0b051d;
+      font-weight: 900;
+      font-size: 0.76rem;
+      padding: 0.2rem 0.55rem;
+      border-radius: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .tag-nlp {
+      background: rgba(0, 245, 212, 0.18);
+      border: 1px solid var(--vice-cyan);
+      color: var(--vice-cyan);
+      font-weight: 800;
+      font-size: 0.76rem;
+      padding: 0.2rem 0.55rem;
+      border-radius: 5px;
+      text-transform: uppercase;
+    }
+
+    .monitor-title {
+      font-size: clamp(1.1rem, 2.2vw, 1.38rem);
+      font-weight: 900;
+      color: #ffffff;
+      margin-bottom: 0.25rem;
+    }
+
+    .monitor-desc {
+      font-size: 0.98rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    /* Заголовки миссий GTA VI */
+    .mission-header {
+      margin-bottom: 1rem;
+      border-left: 5px solid var(--vice-pink);
+      padding-left: 0.95rem;
+    }
+
+    .mission-kicker {
+      font-family: var(--font-mono);
+      font-weight: 900;
+      font-size: 0.85rem;
+      color: var(--vice-orange);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .mission-title {
+      font-family: var(--font-display);
+      font-size: clamp(1.45rem, 3vw, 2.2rem);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      background: linear-gradient(90deg, #ffffff 0%, var(--vice-gold) 55%, var(--vice-pink) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      line-height: 1.15;
+    }
+
+    /* Двухколоночная сетка: Теория (0.5 б.) + Практика/Взаимооценка (0.5 б.) */
+    .dual-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.15rem;
+    }
+
+    .mission-card {
+      background: var(--bg-panel);
+      border: 1.5px solid var(--border-neon);
+      border-radius: 16px;
+      padding: 1.15rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    .card-badge-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.75rem;
+      padding-bottom: 0.55rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .part-badge {
+      font-weight: 900;
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      padding: 0.25rem 0.6rem;
+      border-radius: 6px;
+      letter-spacing: 0.04em;
+    }
+
+    .part-badge.theory {
+      background: rgba(0, 245, 212, 0.16);
+      color: var(--vice-cyan);
+      border: 1px solid var(--vice-cyan);
+    }
+
+    .part-badge.practice {
+      background: rgba(255, 42, 133, 0.18);
+      color: #ff7eb3;
+      border: 1px solid var(--vice-pink);
+    }
+
+    .pts-pill {
+      font-family: var(--font-mono);
+      font-weight: 900;
+      font-size: 0.85rem;
+      color: var(--vice-gold);
+    }
+
+    /* Крупные тактильные кнопки GTA VI */
+    .btn-vice {
+      background: linear-gradient(135deg, var(--vice-pink) 0%, var(--vice-orange) 100%);
+      color: #ffffff;
+      border: 2px solid #ffffff;
+      border-radius: 12px;
+      padding: 0.85rem 1.35rem;
+      font-size: 1.05rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      box-shadow: 0 6px 20px var(--vice-pink-glow);
+      transition: transform 0.15s, box-shadow 0.2s, opacity 0.2s;
+      min-height: 50px;
+    }
+
+    .btn-vice:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 28px rgba(255, 42, 133, 0.75);
+    }
+
+    .btn-vice:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .btn-cyan {
+      background: linear-gradient(135deg, #00bfa5 0%, #00f5d4 100%);
+      color: #0b051d;
+      border: 2px solid #ffffff;
+      border-radius: 12px;
+      padding: 0.75rem 1.15rem;
+      font-size: 0.98rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      box-shadow: 0 4px 16px var(--vice-cyan-glow);
+      transition: transform 0.15s;
+      min-height: 48px;
+    }
+
+    .btn-cyan:hover:not(:disabled) {
+      transform: translateY(-2px);
+    }
+
+    .btn-choice {
+      width: 100%;
+      text-align: left;
+      background: var(--bg-card);
+      border: 2px solid rgba(255, 255, 255, 0.18);
+      color: #ffffff;
+      padding: 0.8rem 1rem;
+      border-radius: 12px;
+      font-size: 0.98rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+      transition: all 0.15s;
+      margin-bottom: 0.55rem;
+      min-height: 52px;
+    }
+
+    .btn-choice:hover:not(:disabled) {
+      border-color: var(--vice-cyan);
+      background: var(--bg-card-hover);
+    }
+
+    .btn-choice.selected-ok {
+      border-color: var(--vice-cyan);
+      background: rgba(0, 245, 212, 0.18);
+      box-shadow: 0 0 14px var(--vice-cyan-glow);
+    }
+
+    .btn-choice.selected-err {
+      border-color: var(--vice-pink);
+      background: rgba(255, 42, 133, 0.22);
+    }
+
+    /* ==========================================================================
+       4. ЧЕК-ЛИСТ ВЗАИМООЦЕНКИ НАПАРНИКА (PEER-TO-PEER)
+       ========================================================================== */
+    .peer-checklist {
+      background: rgba(11, 5, 29, 0.75);
+      border: 1.5px solid rgba(255, 209, 102, 0.45);
+      border-radius: 12px;
+      padding: 0.85rem;
+      margin-top: 0.85rem;
+    }
+
+    .peer-header {
+      font-size: 0.85rem;
+      font-weight: 900;
+      color: var(--vice-gold);
+      text-transform: uppercase;
+      margin-bottom: 0.6rem;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .peer-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.6rem;
+      background: var(--bg-card);
+      border: 1.5px solid rgba(255, 255, 255, 0.14);
+      border-radius: 10px;
+      padding: 0.6rem 0.75rem;
+      margin-bottom: 0.5rem;
+      cursor: pointer;
+      transition: all 0.15s;
+      user-select: none;
+    }
+
+    .peer-item:hover {
+      border-color: var(--vice-gold);
+    }
+
+    .peer-item.checked {
+      background: rgba(0, 245, 212, 0.16);
+      border-color: var(--vice-cyan);
+    }
+
+    .peer-check-box {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      border: 2px solid var(--vice-gold);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.15rem;
+      font-weight: 900;
+      flex-shrink: 0;
+      background: rgba(0, 0, 0, 0.4);
+      color: var(--vice-cyan);
+    }
+
+    .peer-item.checked .peer-check-box {
+      background: var(--vice-cyan);
+      color: #0b051d;
+      border-color: var(--vice-cyan);
+    }
+
+    /* ==========================================================================
+       5. ВИЗУАЛЬНЫЙ СВЕТОФОР КОМАНД И МЕТРОНОМ ШАГА
+       ========================================================================== */
+    .traffic-display {
+      border-radius: 14px;
+      padding: 1rem;
+      text-align: center;
+      border: 2.5px solid rgba(255, 255, 255, 0.25);
+      background: #0b051d;
+      margin-bottom: 0.75rem;
+      transition: all 0.2s;
+    }
+
+    .traffic-display.state-yellow {
+      background: rgba(255, 209, 102, 0.22);
+      border-color: var(--sig-yellow);
+      box-shadow: 0 0 24px rgba(255, 209, 102, 0.45);
+    }
+
+    .traffic-display.state-green {
+      background: rgba(0, 245, 212, 0.22);
+      border-color: var(--sig-green);
+      box-shadow: 0 0 28px rgba(0, 245, 212, 0.5);
+    }
+
+    .traffic-display.state-red {
+      background: rgba(255, 42, 133, 0.25);
+      border-color: var(--sig-red);
+      box-shadow: 0 0 28px rgba(255, 42, 133, 0.55);
+    }
+
+    .traffic-lights-row {
+      display: flex;
+      justify-content: center;
+      gap: 0.85rem;
+      margin-bottom: 0.55rem;
+    }
+
+    .t-lamp {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      opacity: 0.22;
+      border: 2px solid #fff;
+      transition: opacity 0.15s, transform 0.15s, box-shadow 0.15s;
+    }
+
+    .t-lamp.yellow { background: var(--sig-yellow); }
+    .t-lamp.green  { background: var(--sig-green); }
+    .t-lamp.red    { background: var(--sig-red); }
+
+    .t-lamp.on {
+      opacity: 1;
+      transform: scale(1.22);
+    }
+    .t-lamp.yellow.on { box-shadow: 0 0 20px var(--sig-yellow); }
+    .t-lamp.green.on  { box-shadow: 0 0 20px var(--sig-green); }
+    .t-lamp.red.on    { box-shadow: 0 0 20px var(--sig-red); }
+
+    .command-big-text {
+      font-family: var(--font-display);
+      font-size: clamp(1.3rem, 2.5vw, 1.85rem);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    /* Визуальный метроном шага (115 уд/мин) */
+    .metronome-visual {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 1.25rem;
+      background: rgba(0, 0, 0, 0.45);
+      border: 1.5px solid var(--vice-cyan);
+      border-radius: 12px;
+      padding: 0.75rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .metro-foot {
+      width: 64px;
+      height: 64px;
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 0.85rem;
+      opacity: 0.28;
+      border: 2px solid transparent;
+      transition: transform 0.1s, opacity 0.1s;
+    }
+
+    .metro-foot.left {
+      background: rgba(0, 245, 212, 0.2);
+      color: var(--left-foot);
+      border-color: var(--left-foot);
+    }
+
+    .metro-foot.right {
+      background: rgba(255, 107, 74, 0.2);
+      color: var(--right-foot);
+      border-color: var(--right-foot);
+    }
+
+    .metro-foot.beat {
+      opacity: 1;
+      transform: scale(1.16);
+      box-shadow: 0 0 22px currentColor;
+    }
+
+    /* Интерактивный силуэт кадета (Этап 1) */
+    .cadet-interactive-wrap {
+      position: relative;
+      max-width: 310px;
+      margin: 0 auto 0.75rem;
+      background: radial-gradient(circle at center, rgba(255, 42, 133, 0.22), rgba(11, 5, 29, 0.95));
+      border: 2px solid var(--vice-pink);
+      border-radius: 16px;
+      padding: 0.5rem;
+    }
+
+    .hotspot-btn {
+      position: absolute;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: rgba(255, 42, 133, 0.85);
+      border: 3px solid #ffffff;
+      color: #ffffff;
+      font-weight: 900;
+      font-size: 1.1rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 16px var(--vice-pink);
+      animation: pulseHotspot 1.4s infinite;
+      transform: translate(-50%, -50%);
+    }
+
+    .hotspot-btn.fixed {
+      background: var(--vice-cyan);
+      color: #0b051d;
+      box-shadow: 0 0 16px var(--vice-cyan);
+      animation: none;
+    }
+
+    @keyframes pulseHotspot {
+      0%, 100% { transform: translate(-50%, -50%) scale(1); }
+      50% { transform: translate(-50%, -50%) scale(1.16); }
+    }
+
+    /* Конструктор стоп (Этап 2) */
+    .feet-stage-box {
+      background: #0b051d;
+      border: 2px solid var(--vice-cyan);
+      border-radius: 14px;
+      padding: 0.85rem;
+      text-align: center;
+      margin-bottom: 0.75rem;
+    }
+
+    /* Подвал навигации этапа */
+    .stage-nav-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.85rem;
+      margin-top: 1.25rem;
+      padding-top: 1rem;
+      border-top: 2px solid rgba(255, 42, 133, 0.35);
+    }
+
+    /* ==========================================================================
+       6. ФИНАЛЬНЫЙ ЭКРАН «MISSION PASSED» (GTA VI)
+       ========================================================================== */
+    .mission-passed-banner {
+      text-align: center;
+      background: linear-gradient(135deg, rgba(255, 42, 133, 0.24) 0%, rgba(11, 5, 29, 0.96) 50%, rgba(0, 245, 212, 0.22) 100%);
+      border: 3px solid var(--vice-gold);
+      border-radius: 20px;
+      padding: 2rem 1.25rem;
+      box-shadow: 0 0 45px rgba(255, 209, 102, 0.3);
+    }
+
+    .mp-title {
+      font-family: var(--font-display);
+      font-size: clamp(2.1rem, 5vw, 3.6rem);
+      color: var(--vice-gold);
+      text-shadow: 0 4px 0 var(--vice-pink), 0 0 28px var(--vice-gold-glow);
+      letter-spacing: 0.05em;
+      margin-bottom: 0.5rem;
+    }
+
+    .final-grade-circle {
+      width: 120px;
+      height: 120px;
+      margin: 1rem auto;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--vice-pink), var(--vice-orange));
+      border: 4px solid #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 32px var(--vice-pink-glow);
+    }
+
+    .final-grade-num {
+      font-family: var(--font-display);
+      font-size: 3.1rem;
+      line-height: 1;
+    }
+
+    .breakdown-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 0.75rem;
+      margin: 1.25rem 0;
+      text-align: left;
+    }
+
+    .bd-card {
+      background: var(--bg-card);
+      border: 1.5px solid rgba(255, 255, 255, 0.16);
+      border-radius: 12px;
+      padding: 0.75rem;
+    }
+
+    /* Панель управления учителя внизу справа */
+    .teacher-dock {
+      position: fixed;
+      bottom: 12px;
+      right: 12px;
+      z-index: 120;
+      display: flex;
+      gap: 0.45rem;
+      background: rgba(11, 5, 29, 0.92);
+      border: 1.5px solid var(--vice-pink);
+      padding: 0.4rem 0.6rem;
+      border-radius: 12px;
+      backdrop-filter: blur(8px);
+    }
+
+    .dock-btn {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 8px;
+      padding: 0.38rem 0.65rem;
+      font-size: 0.78rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .dock-btn:hover {
+      border-color: var(--vice-cyan);
+      color: var(--vice-cyan);
+    }
+
+    /* Адаптивность для смартфонов и планшетов */
+    @media (max-width: 840px) {
+      .dual-grid {
+        grid-template-columns: 1fr;
+      }
+      .teacher-monitor {
+        grid-template-columns: 92px 1fr;
+        padding: 0.8rem;
+      }
+      .gesture-art-frame {
+        width: 92px;
+        height: 92px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ФОНОВЫЙ АРТ VICE CITY: ЗАКАТНОЕ СОЛНЦЕ И ПАЛЬМЫ (SVG) -->
+  <div class="vice-bg-decor" aria-hidden="true">
+    <svg viewBox="0 0 1440 800" width="100%" height="100%" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <linearGradient id="viceSun" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#ffd166" />
+          <stop offset="50%" stop-color="#ff6b4a" />
+          <stop offset="100%" stop-color="#ff2a85" />
+        </linearGradient>
+      </defs>
+      <!-- Закатное солнце с полосами в стиле synthwave / GTA VI -->
+      <circle cx="1120" cy="240" r="170" fill="url(#viceSun)" />
+      <rect x="930" y="295" width="380" height="8" fill="#0b051d" />
+      <rect x="930" y="320" width="380" height="12" fill="#0b051d" />
+      <rect x="930" y="350" width="380" height="16" fill="#0b051d" />
+      <rect x="930" y="385" width="380" height="22" fill="#0b051d" />
+      <!-- Силуэты пальм слева и справа -->
+      <g fill="#080314">
+        <path d="M90,800 Q115,540 155,340 L172,342 Q135,545 118,800 Z" />
+        <path d="M162,342 Q80,310 30,365 Q95,340 162,352 Z" />
+        <path d="M162,342 Q110,260 45,275 Q115,295 162,348 Z" />
+        <path d="M165,342 Q225,265 295,290 Q225,305 168,348 Z" />
+        <path d="M165,342 Q245,325 290,385 Q225,352 165,352 Z" />
+
+        <path d="M1340,800 Q1310,560 1270,380 L1255,382 Q1290,565 1315,800 Z" />
+        <path d="M1262,382 Q1190,340 1140,395 Q1205,372 1262,390 Z" />
+        <path d="M1262,382 Q1210,305 1155,320 Q1215,335 1262,386 Z" />
+        <path d="M1265,382 Q1335,310 1395,335 Q1330,350 1268,388 Z" />
+      </g>
+    </svg>
+  </div>
+
+  <!-- ========================================================================
+       ВЕРХНИЙ HUD-БАР GTA VI
+       ======================================================================== -->
+  <header class="gta-hud">
+    <div class="hud-brand">
+      <div class="vice-logo-badge">VICE DRILL // ОБЗР 8-М</div>
+      <div class="foot-anchors-bar" title="Сквозной цветовой якорь стоп">
+        <span class="foot-tag left">◀ ЛЕВАЯ = СИНИЙ</span>
+        <span class="foot-tag right">ПРАВАЯ = ОРАНЖЕВЫЙ ▶</span>
+      </div>
+    </div>
+
+    <div class="hud-stages" id="hudStages">
+      <span class="stage-chip active" data-st="0">0. ЯКОРИ</span>
+      <span class="stage-chip" data-st="1">1. СТОЙКА</span>
+      <span class="stage-chip" data-st="2">2. ПОВОРОТЫ</span>
+      <span class="stage-chip" data-st="3">3. ШАГ</span>
+      <span class="stage-chip" data-st="4">4. ПРИВЕТСТВИЕ</span>
+      <span class="stage-chip" data-st="5">5. БЛИЦ</span>
+    </div>
+
+    <div class="hud-stats">
+      <div class="gta-stars-box" title="Накопленный рейтинг (до 5.0 баллов)">
+        <div class="stars-row" id="gtaStars">
+          <span class="star-icon">★</span>
+          <span class="star-icon">★</span>
+          <span class="star-icon">★</span>
+          <span class="star-icon">★</span>
+          <span class="star-icon">★</span>
+        </div>
+        <span class="score-readout" id="totalScoreDisplay">0.0 / 5.0</span>
+      </div>
+      <div class="sync-box">
+        <span class="sync-label" id="syncText">СИНХРОН: 50%</span>
+        <div class="sync-track">
+          <div class="sync-fill" id="syncBar"></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ========================================================================
+       ОСНОВНОЕ ПОЛЕ ИГРЫ (6 ЭКРАНОВ)
+       ======================================================================== -->
+  <main class="wrapper">
+
+    <!-- ======================================================================
+         ЭТАП 0: КАЛИБРОВКА ОПТИЧЕСКОГО КАНАЛА И НЛП-ЯКОРЕЙ
+         ====================================================================== -->
+    <section class="screen active" id="screen-0">
+      <div class="teacher-monitor">
+        <div class="gesture-art-frame">
+          <!-- Арт жеста учителя: Ладонь вверх + Нить к макушке + Магниты -->
+          <svg viewBox="0 0 120 120" width="106" height="106">
+            <rect width="120" height="120" rx="14" fill="#13082e" />
+            <!-- Силуэт инструктора GTA style -->
+            <circle cx="60" cy="44" r="16" fill="#ff6b4a" stroke="#fff" stroke-width="2.5" />
+            <path d="M46,40 L74,40 L70,46 L50,46 Z" fill="#0b051d" /> <!-- Неоновые очки -->
+            <path d="M32,108 C32,76 88,76 88,108" fill="#ff2a85" stroke="#fff" stroke-width="2.5" />
+            <!-- Поднятая открытая ладонь (сигнал ВНИМАНИЕ) -->
+            <path d="M88,68 L96,36 M96,36 L92,22 M96,36 L98,20 M96,36 L104,23 M96,36 L108,29" stroke="#00f5d4" stroke-width="4" stroke-linecap="round" />
+            <!-- Якорь НИТЬ вверх от макушки -->
+            <line x1="60" y1="24" x2="60" y2="6" stroke="#ffd166" stroke-width="3" stroke-dasharray="3 3" />
+            <polygon points="60,2 54,11 66,11" fill="#ffd166" />
+          </svg>
+        </div>
+        <div>
+          <div class="monitor-tags">
+            <span class="tag-teacher">ЖЕСТ УЧИТЕЛЯ СЕЙЧАС</span>
+            <span class="tag-nlp">НЛП-ЯКОРИ: «ВНИМАНИЕ • НИТЬ • МАГНИТЫ»</span>
+          </div>
+          <div class="monitor-title">1. Поднятая ладонь (Внимание) → 2. Палец вверх от макушки (Осанка) → 3. Щелчок ладонями (Пятки вместе)</div>
+          <div class="monitor-desc">Радиоэфир отключен. Все команды подаются только цветом и жестами. Нажмите на каждый из 3 сигналов светофора ниже, чтобы проверить реакцию класса.</div>
+        </div>
+      </div>
+
+      <div class="mission-header">
+        <div class="mission-kicker">МИССИЯ 00 // ОПТИЧЕСКАЯ СИНХРОНИЗАЦИЯ</div>
+        <h1 class="mission-title">СИНХРОН: КОД ДВИЖЕНИЯ</h1>
+      </div>
+
+      <div class="mission-card" style="margin-bottom: 1rem;">
+        <div class="card-badge-row">
+          <span class="part-badge theory">КАЛИБРОВКА СВЕТОФОРА КОМАНД (НАЖМИ НА КАЖДЫЙ ЦВЕТ)</span>
+          <span class="pts-pill" id="calibStatus">ПРОВЕРЕНО: 0 / 3</span>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0.85rem;">
+          <button class="btn-choice" id="cal-yellow" onclick="calibrateSignal('yellow')" style="border-color: var(--sig-yellow);">
+            <span style="font-size: 1.8rem;">🟡</span>
+            <div>
+              <div style="color: var(--sig-yellow); font-weight: 900;">ЖЕЛТЫЙ — ПРЕДВАРИТЕЛЬНАЯ</div>
+              <div style="font-size: 0.85rem; color: var(--text-muted);">Вдох, мышцы напряжены, стоим смирно и ждем импульс.</div>
+            </div>
+          </button>
+
+          <button class="btn-choice" id="cal-green" onclick="calibrateSignal('green')" style="border-color: var(--sig-green);">
+            <span style="font-size: 1.8rem;">🟢</span>
+            <div>
+              <div style="color: var(--sig-green); font-weight: 900;">БИРЮЗОВЫЙ — ИСПОЛНИТЕЛЬНАЯ</div>
+              <div style="font-size: 0.85rem; color: var(--text-muted);">Мгновенный четкий поворот или первый шаг!</div>
+            </div>
+          </button>
+
+          <button class="btn-choice" id="cal-red" onclick="calibrateSignal('red')" style="border-color: var(--sig-red);">
+            <span style="font-size: 1.8rem;">🔴</span>
+            <div>
+              <div style="color: var(--sig-red); font-weight: 900;">МАЛИНОВЫЙ — СТОЙ / ФИКСАЦИЯ</div>
+              <div style="font-size: 0.85rem; color: var(--text-muted);">Полная неподвижность, строевая стойка, руки по швам.</div>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <div class="stage-nav-footer">
+        <div style="color: var(--text-muted); font-weight: 700;">Работаем в парах: <strong style="color:#fff;">Боец</strong> выполняет прием → <strong style="color:var(--vice-gold);">Напарник</strong> оценивает по чек-листу.</div>
+        <button class="btn-vice" id="btnStartStage1" disabled onclick="goToStage(1)">НАЧАТЬ МИССИЮ 1 ▶</button>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         ЭТАП 1: СТРОЕВАЯ СТОЙКА (ТЕОРИЯ 0.5 Б. + ПРАКТИКА/ВЗАИМООЦЕНКА 0.5 Б.)
+         ====================================================================== -->
+    <section class="screen" id="screen-1">
+      <div class="teacher-monitor">
+        <div class="gesture-art-frame">
+          <!-- Жест учителя: Сжатый кулак у груди (СМИРНО!) -->
+          <svg viewBox="0 0 120 120" width="106" height="106">
+            <rect width="120" height="120" rx="14" fill="#13082e" />
+            <circle cx="55" cy="40" r="15" fill="#00f5d4" stroke="#fff" stroke-width="2.5" />
+            <path d="M28,108 C28,74 82,74 82,108" fill="#ff2a85" stroke="#fff" stroke-width="2.5" />
+            <!-- Сжатый кулак (команда СМИРНО) -->
+            <rect x="74" y="46" width="24" height="22" rx="6" fill="#ffd166" stroke="#fff" stroke-width="2.5" />
+            <line x1="74" y1="53" x2="98" y2="53" stroke="#0b051d" stroke-width="2" />
+            <line x1="74" y1="60" x2="98" y2="60" stroke="#0b051d" stroke-width="2" />
+            <path d="M86,68 L86,95" stroke="#ffd166" stroke-width="7" stroke-linecap="round" />
+          </svg>
+        </div>
+        <div>
+          <div class="monitor-tags">
+            <span class="tag-teacher">ЖЕСТ УЧИТЕЛЯ: СЖАТЫЙ КУЛАК У ГРУДИ</span>
+            <span class="tag-nlp">НЛП-ЯКОРЬ: «ЖЕЛЕЗНЫЙ КАРКАС»</span>
+          </div>
+          <div class="monitor-title">Команда «СМИРНО!» (Кулак) и «ВОЛЬНО!» (Раскрытые ладони вниз)</div>
+          <div class="monitor-desc">При красной вспышке и сжатом кулаке учителя корпус вытягивается по «нити» вверх, пятки смыкаются, ладони прижаты к бедрам.</div>
+        </div>
+      </div>
+
+      <div class="mission-header">
+        <div class="mission-kicker">УРОВЕНЬ 01 // МАКСИМУМ 1.0 БАЛЛ</div>
+        <h2 class="mission-title">СТРОЕВАЯ СТОЙКА: КОД ФИКСАЦИИ</h2>
+      </div>
+
+      <div class="dual-grid">
+        <!-- ЛЕВАЯ КОЛОНКА: ТЕОРИЯ (0.5 Б.) -->
+        <div class="mission-card">
+          <div>
+            <div class="card-badge-row">
+              <span class="part-badge theory">ЧАСТЬ А: ТЕОРИЯ (НАЙДИ 3 СБОЯ НА КАДЕТЕ)</span>
+              <span class="pts-pill" id="s1-theory-pts">0.0 / 0.5 Б.</span>
+            </div>
+            <p style="font-size: 0.92rem; color: var(--text-muted); margin-bottom: 0.65rem;">Нажми на <strong>3 мигающие точки ошибок</strong> на голограмме кадета Vice City, чтобы исправить стойку:</p>
+
+            <div class="cadet-interactive-wrap">
+              <!-- Векторный кадет в стиле GTA VI -->
+              <svg viewBox="0 0 240 310" width="100%" height="265">
+                <!-- Голова и кепи -->
+                <path d="M92,38 L148,38 L142,24 L98,24 Z" fill="#ff2a85" stroke="#fff" stroke-width="2" />
+                <rect x="88" y="38" width="64" height="6" rx="3" fill="#00f5d4" />
+                <circle cx="120" cy="62" r="20" fill="#ffb088" stroke="#fff" stroke-width="2" />
+                <!-- Авиаторы GTA -->
+                <path d="M104,58 L118,58 L116,66 L106,66 Z M122,58 L136,58 L134,66 L124,66 Z" fill="#0b051d" stroke="#00f5d4" stroke-width="1.5" />
+                <!-- Торс / Китель -->
+                <path d="M82,92 L158,92 L150,185 L90,185 Z" fill="#1e1042" stroke="#ff2a85" stroke-width="2.5" />
+                <line x1="120" y1="92" x2="120" y2="185" stroke="#ffd166" stroke-width="2" />
+                <!-- Руки по швам -->
+                <rect x="68" y="95" width="14" height="88" rx="7" fill="#1e1042" stroke="#00f5d4" stroke-width="2" />
+                <rect x="158" y="95" width="14" height="88" rx="7" fill="#1e1042" stroke="#ff6b4a" stroke-width="2" />
+                <!-- Брюки и цветные стопы (Левая синяя, Правая оранжевая) -->
+                <rect x="92" y="185" width="24" height="92" fill="#140a2e" stroke="#fff" stroke-width="1.5" />
+                <rect x="124" y="185" width="24" height="92" fill="#140a2e" stroke="#fff" stroke-width="1.5" />
+                <!-- Стопы -->
+                <path d="M116,277 L86,294 L94,302 L118,285 Z" fill="#00f5d4" stroke="#fff" stroke-width="1.5" />
+                <path d="M124,277 L154,294 L146,302 L122,285 Z" fill="#ff6b4a" stroke="#fff" stroke-width="1.5" />
+              </svg>
+
+              <!-- 3 интерактивные точки ошибок -->
+              <button class="hotspot-btn" id="hs-1" style="top: 20%; left: 50%;" onclick="fixCadetError(1)">!</button>
+              <button class="hotspot-btn" id="hs-2" style="top: 56%; left: 26%;" onclick="fixCadetError(2)">!</button>
+              <button class="hotspot-btn" id="hs-3" style="top: 91%; left: 50%;" onclick="fixCadetError(3)">!</button>
+            </div>
+            <div id="s1-theory-log" style="font-size: 0.9rem; font-weight: 700; color: var(--vice-cyan); min-height: 2.4rem;">Ошибок исправлено: 0 из 3.</div>
+          </div>
+        </div>
+
+        <!-- ПРАВАЯ КОЛОНКА: ПРАКТИКА + ВЗАИМООЦЕНКА (0.5 Б.) -->
+        <div class="mission-card">
+          <div>
+            <div class="card-badge-row">
+              <span class="part-badge practice">ЧАСТЬ Б: ПРАКТИКА + ВЗАИМООЦЕНКА</span>
+              <span class="pts-pill" id="s1-prac-pts">0.0 / 0.5 Б.</span>
+            </div>
+
+            <div class="traffic-display" id="s1-traffic">
+              <div class="traffic-lights-row">
+                <div class="t-lamp yellow" id="s1-ly"></div>
+                <div class="t-lamp green" id="s1-lg"></div>
+                <div class="t-lamp red" id="s1-lr"></div>
+              </div>
+              <div class="command-big-text" id="s1-cmd-text">НАЖМИ СТАРТ СИГНАЛА</div>
+            </div>
+
+            <button class="btn-cyan" style="width: 100%;" onclick="runStanceSignal()">⚡ ЗАПУСТИТЬ СВЕТОФОР «СМИРНО!»</button>
+
+            <div class="peer-checklist">
+              <div class="peer-header">🤝 ЧЕК-ЛИСТ НАПАРНИКА (ОТМЕТЬ ВЫПОЛНЕНИЕ):</div>
+              <div class="peer-item" onclick="togglePeerCheck(1, 0, this)">
+                <span>1. Пятки вместе, носки разведены на ширину ступни</span>
+                <div class="peer-check-box"></div>
+              </div>
+              <div class="peer-item" onclick="togglePeerCheck(1, 1, this)">
+                <span>2. Спина прямая («нить» вверх), подбородок приподнят</span>
+                <div class="peer-check-box"></div>
+              </div>
+              <div class="peer-item" onclick="togglePeerCheck(1, 2, this)">
+                <span>3. Кисти прижаты к середине бедер, пальцы полусогнуты</span>
+                <div class="peer-check-box"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="stage-nav-footer">
+        <div style="font-weight: 800; color: var(--vice-gold);" id="s1-total-msg">Баллы за Уровень 1: 0.0 / 1.0</div>
+        <button class="btn-vice" onclick="goToStage(2)">ДАЛЕЕ: УРОВЕНЬ 2 (ПОВОРОТЫ) ▶</button>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         ЭТАП 2: ПОВОРОТЫ НА МЕСТЕ (ТЕОРИЯ 0.5 Б. + ПРАКТИКА/ВЗАИМООЦЕНКА 0.5 Б.)
+         ====================================================================== -->
+    <section class="screen" id="screen-2">
+      <div class="teacher-monitor">
+        <div class="gesture-art-frame">
+          <!-- Жест учителя: Отмах рукой в сторону и круговое движение над головой -->
+          <svg viewBox="0 0 120 120" width="106" height="106">
+            <rect width="120" height="120" rx="14" fill="#13082e" />
+            <circle cx="60" cy="48" r="14" fill="#ff6b4a" stroke="#fff" stroke-width="2.5" />
+            <path d="M34,110 C34,78 86,78 86,110" fill="#00f5d4" stroke="#fff" stroke-width="2.5" />
+            <!-- Круговая стрелка над головой (КРУГОМ) -->
+            <path d="M34,22 A28,12 0 1,1 86,22" fill="none" stroke="#ffd166" stroke-width="4" stroke-linecap="round" />
+            <polygon points="30,22 40,16 38,28" fill="#ffd166" />
+          </svg>
+        </div>
+        <div>
+          <div class="monitor-tags">
+            <span class="tag-teacher">ЖЕСТ УЧИТЕЛЯ: ВЗМАХ В СТОРОНУ / КРУГ НАД ГОЛОВОЙ</span>
+            <span class="tag-nlp">НЛП-ЯКОРЬ: «СИНЯЯ (ЛЕВАЯ) И ОРАНЖЕВАЯ (ПРАВАЯ) СТОПЫ»</span>
+          </div>
+          <div class="monitor-title">Повороты «Напра-ВО!», «Нале-ВО!», «Кру-ГОМ!» (через ЛЕВОЕ синее плечо)</div>
+          <div class="monitor-desc">Желтый свет = перенос веса на опорную ногу. Бирюзовый свет + стрелка = разворот в 2 четких счета (поворот + приставить ногу).</div>
+        </div>
+      </div>
+
+      <div class="mission-header">
+        <div class="mission-kicker">УРОВЕНЬ 02 // МАКСИМУМ 1.0 БАЛЛ</div>
+        <h2 class="mission-title">ВЕКТОРНЫЙ РАЗВОРОТ: ПОВОРОТЫ НА МЕСТЕ</h2>
+      </div>
+
+      <div class="dual-grid">
+        <!-- ТЕОРИЯ (0.5 Б.) -->
+        <div class="mission-card">
+          <div>
+            <div class="card-badge-row">
+              <span class="part-badge theory">ЧАСТЬ А: ТЕОРИЯ (КОД КОМАНДЫ «КРУ-ГОМ!»)</span>
+              <span class="pts-pill" id="s2-theory-pts">0.0 / 0.5 Б.</span>
+            </div>
+
+            <div class="feet-stage-box">
+              <!-- Вид сверху на две цветные стопы в стиле GTA VI -->
+              <svg viewBox="0 0 260 120" width="100%" height="105">
+                <!-- Направление взгляда -->
+                <text x="130" y="16" fill="#ffd166" font-size="12" font-weight="900" text-anchor="middle">▲ ФРОНТ (ЛИЦОМ ВПЕРЕД)</text>
+                <!-- Левая стопа (СИНИЙ ЦИАН) -->
+                <g transform="translate(88, 65) rotate(-18)">
+                  <ellipse cx="0" cy="-16" rx="13" ry="22" fill="#00f5d4" stroke="#fff" stroke-width="2" />
+                  <circle cx="0" cy="18" r="11" fill="#00f5d4" stroke="#ffd166" stroke-width="3" />
+                  <text x="0" y="-12" fill="#0b051d" font-size="10" font-weight="900" text-anchor="middle">ЛЕВ</text>
+                </g>
+                <!-- Правая стопа (ОРАНЖЕВЫЙ) -->
+                <g transform="translate(172, 65) rotate(18)">
+                  <ellipse cx="0" cy="-16" rx="13" ry="22" fill="#ff6b4a" stroke="#ffd166" stroke-width="3" />
+                  <circle cx="0" cy="18" r="11" fill="#ff6b4a" stroke="#fff" stroke-width="2" />
+                  <text x="0" y="-12" fill="#0b051d" font-size="10" font-weight="900" text-anchor="middle">ПРАВ</text>
+                </g>
+                <!-- Дуга разворота на 180 через левое плечо -->
+                <path d="M180,95 C140,122 80,112 65,55" fill="none" stroke="#ff2a85" stroke-width="3.5" stroke-dasharray="5 4" />
+                <polygon points="65,48 58,60 72,58" fill="#ff2a85" />
+              </svg>
+            </div>
+
+            <p style="font-size: 0.92rem; color: var(--text-muted); margin-bottom: 0.6rem;">Как выполняется разворот на 180° по команде <strong>«КРУ-ГОМ!»</strong>?</p>
+
+            <button class="btn-choice" onclick="answerStage2Theory(false, this)">
+              <span>❌</span> Через ОРАНЖЕВОЕ (правое) плечо на правой пятке и левом носке
+            </button>
+            <button class="btn-choice" onclick="answerStage2Theory(true, this)">
+              <span>✅</span> Через СИНЕЕ (левое) плечо на левой пятке и правом носке
+            </button>
+            <button class="btn-choice" onclick="answerStage2Theory(false, this)">
+              <span>❌</span> Прыжком на двух ногах в любую удобную сторону
+            </button>
+          </div>
+        </div>
+
+        <!-- ПРАКТИКА + ВЗАИМООЦЕНКА (0.5 Б.) -->
+        <div class="mission-card">
+          <div>
+            <div class="card-badge-row">
+              <span class="part-badge practice">ЧАСТЬ Б: СВЕТОФОР ПОВОРОТОВ + ВЗАИМООЦЕНКА</span>
+              <span class="pts-pill" id="s2-prac-pts">0.0 / 0.5 Б.</span>
+            </div>
+
+            <div class="traffic-display" id="s2-traffic">
+              <div class="traffic-lights-row">
+                <div class="t-lamp yellow" id="s2-ly"></div>
+                <div class="t-lamp green" id="s2-lg"></div>
+                <div class="t-lamp red" id="s2-lr"></div>
+              </div>
+              <div class="command-big-text" id="s2-cmd-text">ВЫБЕРИ КОМАНДУ СВЕТОФОРА</div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.45rem;">
+              <button class="btn-cyan" onclick="runTurnCommand('НАЛЕ-ВО!', '⬅️ ВЛЕВО (90°)')">⬅️ НАЛЕВО</button>
+              <button class="btn-cyan" onclick="runTurnCommand('НАПРА-ВО!', '➡️ ВПРАВО (90°)')">ВПРАВО ➡️</button>
+              <button class="btn-vice" style="padding: 0.6rem;" onclick="runTurnCommand('КРУ-ГОМ!', '🔄 КРУГОМ (180°)')">🔄 КРУГОМ</button>
+            </div>
+
+            <div class="peer-checklist">
+              <div class="peer-header">🤝 ЧЕК-ЛИСТ НАПАРНИКА:</div>
+              <div class="peer-item" onclick="togglePeerCheck(2, 0, this)">
+                <span>1. Верное направление (Кругом — только через синее левое плечо)</span>
+                <div class="peer-check-box"></div>
+              </div>
+              <div class="peer-item" onclick="togglePeerCheck(2, 1, this)">
+                <span>2. Четкие 2 счета: разворот + кратчайшее приставление ноги</span>
+                <div class="peer-check-box"></div>
+              </div>
+              <div class="peer-item" onclick="togglePeerCheck(2, 2, this)">
+                <span>3. Руки прижаты к бедрам, корпус не раскачивается</span>
+                <div class="peer-check-box"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="stage-nav-footer">
+        <div style="font-weight: 800; color: var(--vice-gold);" id="s2-total-msg">Баллы за Уровень 2: 0.0 / 1.0</div>
+        <button class="btn-vice" onclick="goToStage(3)">ДАЛЕЕ: УРОВЕНЬ 3 (СТРОЕВОЙ ШАГ) ▶</button>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         ЭТАП 3: СТРОЕВОЙ ШАГ И ОСТАНОВКА (ТЕОРИЯ 0.5 Б. + ПРАКТИКА 0.5 Б.)
+         ====================================================================== -->
+    <section class="screen" id="screen-3">
+      <div class="teacher-monitor">
+        <div class="gesture-art-frame">
+          <!-- Жест учителя: Маятник рукой и ладонь ребром (СТОЙ!) -->
+          <svg viewBox="0 0 120 120" width="106" height="106">
+            <rect width="120" height="120" rx="14" fill="#13082e" />
+            <!-- Нога с подъемом 15-20 см -->
+            <rect x="34" y="20" width="18" height="78" fill="#1e1042" stroke="#fff" stroke-width="2" />
+            <path d="M34,98 L16,106 L52,106 Z" fill="#ff6b4a" stroke="#fff" stroke-width="1.5" />
+            <!-- Шагающая левая нога (синий циан) поднята на 15-20 см -->
+            <path d="M52,30 L88,68 L74,78 L44,44 Z" fill="#1e1042" stroke="#00f5d4" stroke-width="2" />
+            <path d="M88,68 L106,76 L96,86 L74,78 Z" fill="#00f5d4" stroke="#fff" stroke-width="1.5" />
+            <!-- Линия высоты 15-20 см -->
+            <line x1="72" y1="86" x2="112" y2="86" stroke="#ffd166" stroke-width="2.5" stroke-dasharray="3 3" />
+            <line x1="72" y1="106" x2="112" y2="106" stroke="#ffd166" stroke-width="2.5" />
+            <text x="92" y="100" fill="#ffd166" font-size="11" font-weight="900" text-anchor="middle">15-20 см</text>
+          </svg>
+        </div>
+        <div>
+          <div class="monitor-tags">
+            <span class="tag-teacher">ЖЕСТ УЧИТЕЛЯ: МАЯТНИК РУКОЙ (ШАГ) → ЛАДОНЬ РЕБРОМ (СТОЙ)</span>
+            <span class="tag-nlp">НЛП-ЯКОРЬ: «ПРУЖИНА 15 СМ + СВЕТОВОЙ МЕТРОНОМ»</span>
+          </div>
+          <div class="monitor-title">Начало движения с СИНЕЙ (левой) ноги, подъем 15–20 см, остановка</div>
+          <div class="monitor-desc">Держим единый темп по световому метроному (115 шагов/мин). При красной вспышке и ребре ладони — четкая остановка.</div>
+        </div>
+      </div>
+
+      <div class="mission-header">
+        <div class="mission-kicker">УРОВЕНЬ 03 // МАКСИМУМ 1.0 БАЛЛ</div>
+        <h2 class="mission-title">ПУЛЬС МАРША: СТРОЕВОЙ ШАГ И ОСТАНОВКА</h2>
+      </div>
+
+      <div class="dual-grid">
+        <!-- ТЕОРИЯ (0.5 Б.) -->
+        <div class="mission-card">
+          <div>
+            <div class="card-badge-row">
+              <span class="part-badge theory">ЧАСТЬ А: ТЕОРИЯ (ПАРАМЕТРЫ СТРОЕВОГО ШАГА)</span>
+              <span class="pts-pill" id="s3-theory-pts">0.0 / 0.5 Б.</span>
+            </div>
+
+            <p style="font-size: 0.94rem; color: var(--text-muted); margin-bottom: 0.75rem;">Выбери правильный уставной стандарт строевого шага (высота подъема стопы от земли и постановка ноги):</p>
+
+            <button class="btn-choice" onclick="answerStage3Theory(false, this)">
+              <span>❌</span> Подъем на 5 см, нога ставится перекатом с пятки на носок
+            </button>
+            <button class="btn-choice" onclick="answerStage3Theory(true, this)">
+              <span>✅</span> Подъем на 15–20 см (носок оттянут), ставится твердо на всю ступню
+            </button>
+            <button class="btn-choice" onclick="answerStage3Theory(false, this)">
+              <span>❌</span> Подъем выше колена (45 см), шаг начинается с оранжевой правой ноги
+            </button>
+          </div>
+        </div>
+
+        <!-- ПРАКТИКА + МЕТРОНОМ + ВЗАИМООЦЕНКА (0.5 Б.) -->
+        <div class="mission-card">
+          <div>
+            <div class="card-badge-row">
+              <span class="part-badge practice">ЧАСТЬ Б: СВЕТОВОЙ МЕТРОНОМ + ВЗАИМООЦЕНКА</span>
+              <span class="pts-pill" id="s3-prac-pts">0.0 / 0.5 Б.</span>
+            </div>
+
+            <div class="metronome-visual">
+              <div class="metro-foot left" id="metroLeft">
+                <span style="font-size: 1.4rem;">👣</span>
+                <span>ЛЕВАЯ</span>
+              </div>
+              <div style="text-align: center;">
+                <div style="font-family: var(--font-display); font-size: 1.15rem; color: var(--vice-gold);" id="metroStatus">МЕТРОНОМ ОСТАНОВЛЕН</div>
+                <div style="font-size: 0.8rem; color: var(--text-muted);">Темп: 115 шагов/мин (визуальный пульс)</div>
+              </div>
+              <div class="metro-foot right" id="metroRight">
+                <span style="font-size: 1.4rem;">👣</span>
+                <span>ПРАВАЯ</span>
+              </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem;">
+              <button class="btn-cyan" onclick="toggleMetronome(true)">▶ ШАГОМ МАРШ!</button>
+              <button class="btn-vice" style="padding: 0.65rem;" onclick="toggleMetronome(false)">🛑 СТОЙ!</button>
+            </div>
+
+            <div class="peer-checklist">
+              <div class="peer-header">🤝 ЧЕК-ЛИСТ НАПАРНИКА:</div>
+              <div class="peer-item" onclick="togglePeerCheck(3, 0, this)">
+                <span>1. Первый шаг выполнен с СИНЕЙ (левой) ноги в ритм светофора</span>
+                <div class="peer-check-box"></div>
+              </div>
+              <div class="peer-item" onclick="togglePeerCheck(3, 1, this)">
+                <span>2. Нога поднимается на 15–20 см, носок вытянут, четкий взмах рук</span>
+                <div class="peer-check-box"></div>
+              </div>
+              <div class="peer-item" onclick="togglePeerCheck(3, 2, this)">
+                <span>3. По красной вспышке «СТОЙ!» — мгновенная фиксация стойки</span>
+                <div class="peer-check-box"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="stage-nav-footer">
+        <div style="font-weight: 800; color: var(--vice-gold);" id="s3-total-msg">Баллы за Уровень 3: 0.0 / 1.0</div>
+        <button class="btn-vice" onclick="goToStage(4)">ДАЛЕЕ: УРОВЕНЬ 4 (ПРИВЕТСТВИЕ) ▶</button>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         ЭТАП 4: ВОИНСКОЕ ПРИВЕТСТВИЕ (ТЕОРИЯ 0.5 Б. + ПРАКТИКА 0.5 Б.)
+         ====================================================================== -->
+    <section class="screen" id="screen-4">
+      <div class="teacher-monitor">
+        <div class="gesture-art-frame">
+          <!-- Жест учителя: Воинское приветствие правой рукой к виску -->
+          <svg viewBox="0 0 120 120" width="106" height="106">
+            <rect width="120" height="120" rx="14" fill="#13082e" />
+            <!-- Кадет в кепи -->
+            <path d="M36,30 L84,30 L78,18 L42,18 Z" fill="#ff2a85" stroke="#fff" stroke-width="2" />
+            <circle cx="60" cy="48" r="15" fill="#ffb088" stroke="#fff" stroke-width="2" />
+            <path d="M32,110 C32,76 88,76 88,110" fill="#1e1042" stroke="#00f5d4" stroke-width="2.5" />
+            <!-- Правая (оранжевая) рука к виску -->
+            <path d="M84,96 L104,68 L78,36" fill="none" stroke="#ff6b4a" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" />
+            <circle cx="76" cy="34" r="5" fill="#ffd166" />
+          </svg>
+        </div>
+        <div>
+          <div class="monitor-tags">
+            <span class="tag-teacher">ЖЕСТ УЧИТЕЛЯ: КИСТЬ К ВИСКУ / ПОВОРОТ ГОЛОВЫ</span>
+            <span class="tag-nlp">НЛП-ЯКОРЬ: «ОРАНЖЕВАЯ (ПРАВАЯ) РУКА • СЕКТОР ВЗГЛЯДА»</span>
+          </div>
+          <div class="monitor-title">Воинское приветствие на месте (в головном уборе и без него)</div>
+          <div class="monitor-desc">Приветствие выполняется строго ОРАНЖЕВОЙ (правой) рукой кратчайшим путем к виску за 3–4 шага до начальника.</div>
+        </div>
+      </div>
+
+      <div class="mission-header">
+        <div class="mission-kicker">УРОВЕНЬ 04 // МАКСИМУМ 1.0 БАЛЛ</div>
+        <h2 class="mission-title">ПРОТОКОЛ ПРИВЕТСТВИЯ: ВИЗУАЛЬНЫЙ КОНТАКТ</h2>
+      </div>
+
+      <div class="dual-grid">
+        <!-- ТЕОРИЯ: СБОРКА ПОРЯДКА 4 ШАГОВ (0.5 Б.) -->
+        <div class="mission-card">
+          <div>
+            <div class="card-badge-row">
+              <span class="part-badge theory">ЧАСТЬ А: ТЕОРИЯ (НАЖМИ 4 ШАГА ПО ПОРЯДКУ 1 → 4)</span>
+              <span class="pts-pill" id="s4-theory-pts">0.0 / 0.5 Б.</span>
+            </div>
+
+            <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 0.6rem;">Кликай по карточкам в правильной последовательности выполнения приветствия на месте в головном уборе:</p>
+
+            <div id="saluteOrderList">
+              <button class="btn-choice" data-step="3" onclick="pickSaluteStep(this)">
+                <span class="step-num-tag" style="color:var(--vice-gold); font-weight:900;">[ ? ]</span>
+                Приложить ОРАНЖЕВУЮ (правую) руку к головному убору
+              </button>
+              <button class="btn-choice" data-step="1" onclick="pickSaluteStep(this)">
+                <span class="step-num-tag" style="color:var(--vice-gold); font-weight:900;">[ ? ]</span>
+                Принять строевую стойку и повернуться лицом в сторону начальника
+              </button>
+              <button class="btn-choice" data-step="4" onclick="pickSaluteStep(this)">
+                <span class="step-num-tag" style="color:var(--vice-gold); font-weight:900;">[ ? ]</span>
+                После прохождения начальника вернуть голову прямо и опустить руку
+              </button>
+              <button class="btn-choice" data-step="2" onclick="pickSaluteStep(this)">
+                <span class="step-num-tag" style="color:var(--vice-gold); font-weight:900;">[ ? ]</span>
+                За 3–4 шага повернуть голову в сторону начальника и смотреть ему в лицо
+              </button>
+            </div>
+            <div id="s4-seq-msg" style="font-size: 0.88rem; font-weight: 800; color: var(--vice-cyan); margin-top: 0.35rem;">Выбери шаг № 1...</div>
+          </div>
+        </div>
+
+        <!-- ПРАКТИКА + ВЗАИМООЦЕНКА (0.5 Б.) -->
+        <div class="mission-card">
+          <div>
+            <div class="card-badge-row">
+              <span class="part-badge practice">ЧАСТЬ Б: ОТРАБОТКА В ПАРАХ + ВЗАИМООЦЕНКА</span>
+              <span class="pts-pill" id="s4-prac-pts">0.0 / 0.5 Б.</span>
+            </div>
+
+            <div style="background: rgba(0,0,0,0.45); border: 1.5px solid var(--vice-gold); border-radius: 12px; padding: 0.75rem; margin-bottom: 0.65rem;">
+              <div style="font-weight: 900; color: var(--vice-gold); margin-bottom: 0.25rem;">ЗАДАНИЕ ПАРЕ:</div>
+              <div style="font-size: 0.9rem; color: var(--text-muted);">Напарник проходит мимо в роли командира. Боец выполняет приветствие: 1) с имитацией головного убора; 2) без головного убора (только строевая стойка + поворот головы).</div>
+            </div>
+
+            <div class="peer-checklist">
+              <div class="peer-header">🤝 ЧЕК-ЛИСТ НАПАРНИКА:</div>
+              <div class="peer-item" onclick="togglePeerCheck(4, 0, this)">
+                <span>1. Приветствие выполнено строго ОРАНЖЕВОЙ (правой) рукой</span>
+                <div class="peer-check-box"></div>
+              </div>
+              <div class="peer-item" onclick="togglePeerCheck(4, 1, this)">
+                <span>2. Пальцы вместе, ладонь прямая, локоть на высоте плеча</span>
+                <div class="peer-check-box"></div>
+              </div>
+              <div class="peer-item" onclick="togglePeerCheck(4, 2, this)">
+                <span>3. Без головного убора — рука не поднимается, только поворот головы</span>
+                <div class="peer-check-box"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="stage-nav-footer">
+        <div style="font-weight: 800; color: var(--vice-gold);" id="s4-total-msg">Баллы за Уровень 4: 0.0 / 1.0</div>
+        <button class="btn-vice" onclick="goToStage(5)">ФИНАЛЬНЫЙ БЛИЦ-ЭКЗАМЕН (1.0 БАЛЛ) ▶</button>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         ЭТАП 5: ФИНАЛЬНЫЙ ВИЗУАЛЬНЫЙ БЛИЦ-ТЕСТ (5 ВОПРОСОВ = 1.0 БАЛЛ)
+         ====================================================================== -->
+    <section class="screen" id="screen-5">
+      <div class="teacher-monitor">
+        <div class="gesture-art-frame">
+          <!-- Жест учителя: Скрещенные запястья / Победный знак -->
+          <svg viewBox="0 0 120 120" width="106" height="106">
+            <rect width="120" height="120" rx="14" fill="#13082e" />
+            <polygon points="60,16 72,44 102,48 80,68 86,98 60,83 34,98 40,68 18,48 48,44" fill="#ffd166" stroke="#ff2a85" stroke-width="3" />
+          </svg>
+        </div>
+        <div>
+          <div class="monitor-tags">
+            <span class="tag-teacher">ЖЕСТ УЧИТЕЛЯ: ФИНАЛЬНАЯ ПРОВЕРКА</span>
+            <span class="tag-nlp">ЗАКРЕПЛЕНИЕ ВИЗУАЛЬНЫХ ЯКОРЕЙ</span>
+          </div>
+          <div class="monitor-title">Решающий блиц из 5 визуальных вопросов (по 0.2 балла за каждый точный ответ)</div>
+          <div class="monitor-desc">Опирайся на цветовые якоря стоп (Синяя левая / Оранжевая правая) и сигналы светофора!</div>
+        </div>
+      </div>
+
+      <div class="mission-header">
+        <div class="mission-kicker">УРОВЕНЬ 05 // ФИНАЛЬНЫЙ ЗАЧЕТ (1.0 БАЛЛ)</div>
+        <h2 class="mission-title">БЛИЦ-ЭКЗАМЕН ТАКТИКА</h2>
+      </div>
+
+      <div class="mission-card" id="blitzContainer">
+        <!-- Сюда JS рендерит текущий вопрос блица -->
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         ЭКРАН 6: ИТОГОВЫЙ РЕЗУЛЬТАТ «MISSION PASSED» (GTA VI)
+         ====================================================================== -->
+    <section class="screen" id="screen-6">
+      <div class="mission-passed-banner">
+        <div style="font-family: var(--font-mono); font-weight: 900; color: var(--vice-cyan); letter-spacing: 0.1em; margin-bottom: 0.35rem;">ОБЗР 8 КЛАСС // СТРОЕВАЯ ПОДГОТОВКА</div>
+        <div class="mp-title">MISSION PASSED!</div>
+        <div style="font-size: 1.25rem; font-weight: 800; color: #fff;" id="finalRankText">РАНГ: ЭЛИТА VICE DRILL</div>
+
+        <div class="final-grade-circle">
+          <span style="font-size: 0.72rem; font-weight: 900; text-transform: uppercase;">ОЦЕНКА</span>
+          <span class="final-grade-num" id="finalSchoolGrade">5</span>
+        </div>
+
+        <div style="font-family: var(--font-display); font-size: 1.65rem; color: var(--vice-gold);" id="finalPointsBig">
+          ИТОГОВЫЙ БАЛЛ: 5.0 / 5.0
+        </div>
+
+        <div class="breakdown-grid" id="finalBreakdown">
+          <!-- Детализация по этапам -->
+        </div>
+
+        <button class="btn-vice" onclick="resetFullGame()">🔄 ПЕРЕЗАПУСТИТЬ МИССИЮ ДЛЯ НОВОГО ОТРЯДА</button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ПАНЕЛЬ ИНСТРУКТОРА (УЧИТЕЛЯ) -->
+  <div class="teacher-dock">
+    <button class="dock-btn" onclick="prevStage()">◀ НАЗАД</button>
+    <button class="dock-btn" onclick="nextStage()">ВПЕРЕД ▶</button>
+    <button class="dock-btn" onclick="resetFullGame()">СБРОС</button>
+  </div>
+
+  <script>
+    /* ==========================================================================
+       ГЛОБАЛЬНОЕ СОСТОЯНИЕ ИГРЫ И СИСТЕМА ПОДСЧЕТА БАЛЛОВ (0.0 – 5.0)
+       ========================================================================== */
+    const state = {
+      stage: 0,
+      sync: 50,
+      calibrated: { yellow: false, green: false, red: false },
+      scores: {
+        s1Theory: 0, s1Prac: 0,
+        s2Theory: 0, s2Prac: 0,
+        s3Theory: 0, s3Prac: 0,
+        s4Theory: 0, s4Prac: 0,
+        s5Blitz: 0
+      },
+      s1Fixed: new Set(),
+      peerChecks: {
+        1: [false, false, false],
+        2: [false, false, false],
+        3: [false, false, false],
+        4: [false, false, false]
+      },
+      s4NextStep: 1,
+      blitzIndex: 0,
+      blitzCorrect: 0,
+      metroTimer: null,
+      metroLeftTurn: true
+    };
+
+    const blitzQuestions = [
+      {
+        q: "1. Через какое плечо выполняется поворот «КРУ-ГОМ!» на 180 градусов?",
+        opts: [
+          "Через ОРАНЖЕВОЕ (правое) плечо",
+          "Через СИНЕЕ (левое) плечо на левой пятке и правом носке",
+          "В любую сторону по выбору бойца"
+        ],
+        correct: 1
+      },
+      {
+        q: "2. На какую высоту от земли поднимается нога при движении строевым шагом?",
+        opts: [
+          "15–20 см (носок вытянут, нога ставится твердо на всю ступню)",
+          "5–7 см (скользящим шагом)",
+          "40–50 см (высоко поднимая колено)"
+        ],
+        correct: 0
+      },
+      {
+        q: "3. Какой цвет светофора на экране означает ПРЕДВАРИТЕЛЬНУЮ команду («Приготовиться!»)?",
+        opts: [
+          "Малиновый (красный)",
+          "Бирюзовый (зеленый)",
+          "Желтый (янтарный)"
+        ],
+        correct: 2
+      },
+      {
+        q: "4. Как выполняется воинское приветствие на месте БЕЗ головного убора?",
+        opts: [
+          "Прикладывается оранжевая (правая) рука к виску",
+          "Принимается строевая стойка и голова поворачивается в сторону начальника (рука не поднимается)",
+          "Прикладывается синяя (левая) рука к груди"
+        ],
+        correct: 1
+      },
+      {
+        q: "5. С какой ноги начинается движение строевым или походным шагом по команде «МАРШ!»?",
+        opts: [
+          "С СИНЕЙ (левой) ноги",
+          "С ОРАНЖЕВОЙ (правой) ноги",
+          "С любой ноги"
+        ],
+        correct: 0
+      }
+    ];
+
+    /* ==========================================================================
+       УПРАВЛЕНИЕ ВИЗУАЛЬНЫМИ ВСПЫШКАМИ (ЗАМЕНА ЗВУКОВЫХ СИГНАЛОВ)
+       ========================================================================== */
+    function triggerScreenFlash(colorClass, duration = 450) {
+      document.body.classList.remove("flash-yellow", "flash-green", "flash-red");
+      void document.body.offsetWidth;
+      document.body.classList.add(colorClass);
+      setTimeout(() => document.body.classList.remove(colorClass), duration);
+    }
+
+    function updateHUD() {
+      const s = state.scores;
+      const total = +(
+        s.s1Theory + s.s1Prac +
+        s.s2Theory + s.s2Prac +
+        s.s3Theory + s.s3Prac +
+        s.s4Theory + s.s4Prac +
+        s.s5Blitz
+      ).toFixed(1);
+
+      document.getElementById("totalScoreDisplay").textContent = `${total.toFixed(1)} / 5.0`;
+
+      // Подсветка 5 звезд GTA VI
+      const starEls = document.querySelectorAll("#gtaStars .star-icon");
+      starEls.forEach((star, idx) => {
+        if (total >= idx + 0.8) {
+          star.classList.add("lit");
+        } else {
+          star.classList.remove("lit");
+        }
+      });
+
+      // Шкала синхронизации
+      const clampedSync = Math.max(10, Math.min(100, state.sync));
+      document.getElementById("syncText").textContent = `СИНХРОН: ${clampedSync}%`;
+      document.getElementById("syncBar").style.width = `${clampedSync}%`;
+
+      // Индикаторы шагов
+      document.querySelectorAll("#hudStages .stage-chip").forEach((chip) => {
+        const st = Number(chip.dataset.st);
+        chip.classList.remove("active", "done");
+        if (st === state.stage) chip.classList.add("active");
+        else if (st < state.stage) chip.classList.add("done");
+      });
+
+      // Локальные счетчики уровней
+      document.getElementById("s1-theory-pts").textContent = `${s.s1Theory.toFixed(1)} / 0.5 Б.`;
+      document.getElementById("s1-prac-pts").textContent = `${s.s1Prac.toFixed(1)} / 0.5 Б.`;
+      document.getElementById("s1-total-msg").textContent = `Баллы за Уровень 1: ${(s.s1Theory + s.s1Prac).toFixed(1)} / 1.0`;
+
+      document.getElementById("s2-theory-pts").textContent = `${s.s2Theory.toFixed(1)} / 0.5 Б.`;
+      document.getElementById("s2-prac-pts").textContent = `${s.s2Prac.toFixed(1)} / 0.5 Б.`;
+      document.getElementById("s2-total-msg").textContent = `Баллы за Уровень 2: ${(s.s2Theory + s.s2Prac).toFixed(1)} / 1.0`;
+
+      document.getElementById("s3-theory-pts").textContent = `${s.s3Theory.toFixed(1)} / 0.5 Б.`;
+      document.getElementById("s3-prac-pts").textContent = `${s.s3Prac.toFixed(1)} / 0.5 Б.`;
+      document.getElementById("s3-total-msg").textContent = `Баллы за Уровень 3: ${(s.s3Theory + s.s3Prac).toFixed(1)} / 1.0`;
+
+      document.getElementById("s4-theory-pts").textContent = `${s.s4Theory.toFixed(1)} / 0.5 Б.`;
+      document.getElementById("s4-prac-pts").textContent = `${s.s4Prac.toFixed(1)} / 0.5 Б.`;
+      document.getElementById("s4-total-msg").textContent = `Баллы за Уровень 4: ${(s.s4Theory + s.s4Prac).toFixed(1)} / 1.0`;
+    }
+
+    function goToStage(num) {
+      toggleMetronome(false);
+      state.stage = Math.max(0, Math.min(6, num));
+      document.querySelectorAll(".screen").forEach((sec) => sec.classList.remove("active"));
+      document.getElementById(`screen-${state.stage}`).classList.add("active");
+      if (state.stage === 5) renderBlitzQuestion();
+      if (state.stage === 6) renderFinalResults();
+      updateHUD();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function nextStage() { goToStage(state.stage + 1); }
+    function prevStage() { goToStage(state.stage - 1); }
+
+    /* ==========================================================================
+       ЭТАП 0: КАЛИБРОВКА СВЕТОФОРА
+       ========================================================================== */
+    function calibrateSignal(color) {
+      state.calibrated[color] = true;
+      triggerScreenFlash(`flash-${color}`, 500);
+      const btn = document.getElementById(`cal-${color}`);
+      btn.classList.add("selected-ok");
+
+      const count = Object.values(state.calibrated).filter(Boolean).length;
+      document.getElementById("calibStatus").textContent = `ПРОВЕРЕНО: ${count} / 3`;
+      state.sync = Math.min(100, state.sync + 5);
+      updateHUD();
+
+      if (count === 3) {
+        document.getElementById("btnStartStage1").disabled = false;
+      }
+    }
+
+    /* ==========================================================================
+       ЭТАП 1: СТРОЕВАЯ СТОЙКА
+       ========================================================================== */
+    const s1Hints = {
+      1: "✅ Голова поднята прямо, взгляд на уровне глаз!",
+      2: "✅ Кисти прижаты к середине бедер, пальцы полусогнуты!",
+      3: "✅ Пятки сомкнуты вместе, носки разведены на ширину ступни!"
+    };
+
+    function fixCadetError(id) {
+      if (state.s1Fixed.has(id)) return;
+      state.s1Fixed.add(id);
+      const btn = document.getElementById(`hs-${id}`);
+      btn.classList.add("fixed");
+      btn.textContent = "✓";
+      document.getElementById("s1-theory-log").textContent = s1Hints[id];
+      triggerScreenFlash("flash-green", 300);
+
+      if (state.s1Fixed.size === 3) {
+        state.scores.s1Theory = 0.5;
+        state.sync += 10;
+        document.getElementById("s1-theory-log").textContent = "🏆 ВСЕ 3 ОШИБКИ ИСПРАВЛЕНЫ! +0.5 БАЛЛА ЗА ТЕОРИЮ!";
+      }
+      updateHUD();
+    }
+
+    function runStanceSignal() {
+      const box = document.getElementById("s1-traffic");
+      const ly = document.getElementById("s1-ly");
+      const lr = document.getElementById("s1-lr");
+      const txt = document.getElementById("s1-cmd-text");
+
+      box.className = "traffic-display state-yellow";
+      ly.classList.add("on");
+      lr.classList.remove("on");
+      txt.textContent = "🟡 ВНИМАНИЕ! ПРИГОТОВИТЬСЯ...";
+      triggerScreenFlash("flash-yellow", 500);
+
+      setTimeout(() => {
+        box.className = "traffic-display state-red";
+        ly.classList.remove("on");
+        lr.classList.add("on");
+        txt.textContent = "🔴 СМИРНО! (ФИКСАЦИЯ СТОЙКИ 10 СЕК)";
+        triggerScreenFlash("flash-red", 650);
+      }, 1500);
+    }
+
+    /* ==========================================================================
+       ВЗАИМООЦЕНКА НАПАРНИКА (ОБЩАЯ ФУНКЦИЯ ДЛЯ УРОВНЕЙ 1–4)
+       ========================================================================== */
+    function togglePeerCheck(level, idx, el) {
+      state.peerChecks[level][idx] = !state.peerChecks[level][idx];
+      const checked = state.peerChecks[level][idx];
+      el.classList.toggle("checked", checked);
+      el.querySelector(".peer-check-box").textContent = checked ? "✓" : "";
+
+      const count = state.peerChecks[level].filter(Boolean).length;
+      const pts = count === 3 ? 0.5 : count === 2 ? 0.3 : count === 1 ? 0.2 : 0;
+      state.scores[`s${level}Prac`] = pts;
+      if (checked) {
+        state.sync = Math.min(100, state.sync + 3);
+        triggerScreenFlash("flash-green", 250);
+      }
+      updateHUD();
+    }
+
+    /* ==========================================================================
+       ЭТАП 2: ПОВОРОТЫ НА МЕСТЕ
+       ========================================================================== */
+    function answerStage2Theory(isCorrect, btn) {
+      const parent = btn.parentElement;
+      parent.querySelectorAll(".btn-choice").forEach((b) => {
+        b.classList.remove("selected-ok", "selected-err");
+      });
+      if (isCorrect) {
+        btn.classList.add("selected-ok");
+        state.scores.s2Theory = 0.5;
+        state.sync += 10;
+        triggerScreenFlash("flash-green", 350);
+      } else {
+        btn.classList.add("selected-err");
+        state.scores.s2Theory = 0;
+        state.sync -= 5;
+        triggerScreenFlash("flash-red", 350);
+      }
+      updateHUD();
+    }
+
+    function runTurnCommand(prepText, execText) {
+      const box = document.getElementById("s2-traffic");
+      const ly = document.getElementById("s2-ly");
+      const lg = document.getElementById("s2-lg");
+      const txt = document.getElementById("s2-cmd-text");
+
+      box.className = "traffic-display state-yellow";
+      ly.classList.add("on");
+      lg.classList.remove("on");
+      txt.textContent = `🟡 ${prepText.split("-")[0]}-... (ГОТОВНОСТЬ)`;
+      triggerScreenFlash("flash-yellow", 450);
+
+      setTimeout(() => {
+        box.className = "traffic-display state-green";
+        ly.classList.remove("on");
+        lg.classList.add("on");
+        txt.textContent = `🟢 ${execText}`;
+        triggerScreenFlash("flash-green", 600);
+      }, 1400);
+    }
+
+    /* ==========================================================================
+       ЭТАП 3: СТРОЕВОЙ ШАГ И ВИЗУАЛЬНЫЙ МЕТРОНОМ
+       ========================================================================== */
+    function answerStage3Theory(isCorrect, btn) {
+      btn.parentElement.querySelectorAll(".btn-choice").forEach((b) => {
+        b.classList.remove("selected-ok", "selected-err");
+      });
+      if (isCorrect) {
+        btn.classList.add("selected-ok");
+        state.scores.s3Theory = 0.5;
+        state.sync += 10;
+        triggerScreenFlash("flash-green", 350);
+      } else {
+        btn.classList.add("selected-err");
+        state.scores.s3Theory = 0;
+        triggerScreenFlash("flash-red", 350);
+      }
+      updateHUD();
+    }
+
+    function toggleMetronome(start) {
+      const leftEl = document.getElementById("metroLeft");
+      const rightEl = document.getElementById("metroRight");
+      const statusEl = document.getElementById("metroStatus");
+
+      if (state.metroTimer) {
+        clearInterval(state.metroTimer);
+        state.metroTimer = null;
+      }
+
+      if (!start) {
+        if (leftEl) leftEl.classList.remove("beat");
+        if (rightEl) rightEl.classList.remove("beat");
+        if (statusEl) statusEl.textContent = "🔴 СТОЙ! (ФИКСАЦИЯ)";
+        if (state.stage === 3) triggerScreenFlash("flash-red", 450);
+        return;
+      }
+
+      triggerScreenFlash("flash-green", 450);
+      statusEl.textContent = "🟢 ШАГОМ МАРШ! (115 УД/МИН)";
+      state.metroLeftTurn = true;
+
+      const tick = () => {
+        if (state.metroLeftTurn) {
+          leftEl.classList.add("beat");
+          rightEl.classList.remove("beat");
+        } else {
+          rightEl.classList.add("beat");
+          leftEl.classList.remove("beat");
+        }
+        state.metroLeftTurn = !state.metroLeftTurn;
+      };
+      tick();
+      state.metroTimer = setInterval(tick, 520); // ~115 шагов в минуту
+    }
+
+    /* ==========================================================================
+       ЭТАП 4: ВОИНСКОЕ ПРИВЕТСТВИЕ (ПОСЛЕДОВАТЕЛЬНОСТЬ 1 -> 4)
+       ========================================================================== */
+    function pickSaluteStep(btn) {
+      const step = Number(btn.dataset.step);
+      const msg = document.getElementById("s4-seq-msg");
+
+      if (btn.classList.contains("selected-ok")) return;
+
+      if (step === state.s4NextStep) {
+        btn.classList.add("selected-ok");
+        btn.querySelector(".step-num-tag").textContent = `[ ШАГ ${step} ✓ ]`;
+        state.s4NextStep++;
+        triggerScreenFlash("flash-green", 250);
+
+        if (state.s4NextStep > 4) {
+          state.scores.s4Theory = 0.5;
+          state.sync += 10;
+          msg.textContent = "🏆 АЛГОРИТМ СОБРАН ВЕРНО! +0.5 БАЛЛА!";
+        } else {
+          msg.textContent = `Верно! Теперь выбери шаг № ${state.s4NextStep}...`;
+        }
+      } else {
+        btn.classList.add("selected-err");
+        triggerScreenFlash("flash-red", 300);
+        msg.textContent = `⚠️ Сбой порядка! Сначала нужен шаг № ${state.s4NextStep}.`;
+        setTimeout(() => btn.classList.remove("selected-err"), 600);
+      }
+      updateHUD();
+    }
+
+    /* ==========================================================================
+       ЭТАП 5: ФИНАЛЬНЫЙ ВИЗУАЛЬНЫЙ БЛИЦ-ЭКЗАМЕН (5 ВОПРОСОВ = 1.0 БАЛЛ)
+       ========================================================================== */
+    function renderBlitzQuestion() {
+      const container = document.getElementById("blitzContainer");
+      if (state.blitzIndex >= blitzQuestions.length) {
+        goToStage(6);
+        return;
+      }
+
+      const item = blitzQuestions[state.blitzIndex];
+      container.innerHTML = `
+        <div class="card-badge-row">
+          <span class="part-badge theory">ВОПРОС ${state.blitzIndex + 1} ИЗ ${blitzQuestions.length}</span>
+          <span class="pts-pill">ЗА БЛИЦ: ${state.scores.s5Blitz.toFixed(1)} / 1.0 Б.</span>
+        </div>
+        <h3 style="font-size: 1.25rem; font-weight: 900; margin-bottom: 1rem; color: #fff;">${item.q}</h3>
+        <div>
+          ${item.opts.map((opt, i) => `
+            <button class="btn-choice" onclick="answerBlitz(${i}, this)">
+              <span style="color: var(--vice-gold); font-weight: 900;">${i + 1}.</span>
+              <span>${opt}</span>
+            </button>
+          `).join("")}
+        </div>
+      `;
+    }
+
+    function answerBlitz(choiceIdx, btn) {
+      const item = blitzQuestions[state.blitzIndex];
+      const allBtns = btn.parentElement.querySelectorAll(".btn-choice");
+      allBtns.forEach((b) => (b.disabled = true));
+
+      if (choiceIdx === item.correct) {
+        btn.classList.add("selected-ok");
+        state.blitzCorrect++;
+        state.scores.s5Blitz = +(state.blitzCorrect * 0.2).toFixed(1);
+        state.sync = Math.min(100, state.sync + 6);
+        triggerScreenFlash("flash-green", 350);
+      } else {
+        btn.classList.add("selected-err");
+        allBtns[item.correct].classList.add("selected-ok");
+        triggerScreenFlash("flash-red", 350);
+      }
+
+      updateHUD();
+      setTimeout(() => {
+        state.blitzIndex++;
+        renderBlitzQuestion();
+      }, 1100);
+    }
+
+    /* ==========================================================================
+       ЭКРАН 6: ИТОГИ И РАСЧЕТ ШКОЛЬНОЙ ОТМЕТКИ (5 / 4 / 3 / 2)
+       ========================================================================== */
+    function renderFinalResults() {
+      triggerScreenFlash("flash-green", 700);
+      const s = state.scores;
+      const total = +(
+        s.s1Theory + s.s1Prac +
+        s.s2Theory + s.s2Prac +
+        s.s3Theory + s.s3Prac +
+        s.s4Theory + s.s4Prac +
+        s.s5Blitz
+      ).toFixed(1);
+
+      let grade = 2;
+      let rank = "СТАЖЕР VICE CITY (НУЖНА ТРЕНИРОВКА)";
+      if (total >= 4.5) {
+        grade = 5;
+        rank = "ЛЕГЕНДА ПЛАЦА VICE DRILL (ОТЛИЧНО)";
+      } else if (total >= 3.5) {
+        grade = 4;
+        rank = "ТАКТИЧЕСКИЙ ОПЕРАТИВНИК (ХОРОШО)";
+      } else if (total >= 2.5) {
+        grade = 3;
+        rank = "КАДЕТ-НОВОБРАНЕЦ (УДОВЛЕТВОРИТЕЛЬНО)";
+      }
+
+      document.getElementById("finalSchoolGrade").textContent = grade;
+      document.getElementById("finalRankText").textContent = `РАНГ: ${rank}`;
+      document.getElementById("finalPointsBig").textContent = `ИТОГОВЫЙ БАЛЛ: ${total.toFixed(1)} / 5.0`;
+
+      document.getElementById("finalBreakdown").innerHTML = `
+        <div class="bd-card">
+          <div style="font-size:0.78rem; color:var(--vice-cyan); font-weight:800;">УРОВЕНЬ 1: СТОЙКА</div>
+          <div style="font-size:1.2rem; font-weight:900;">${(s.s1Theory + s.s1Prac).toFixed(1)} / 1.0 б.</div>
+        </div>
+        <div class="bd-card">
+          <div style="font-size:0.78rem; color:var(--vice-cyan); font-weight:800;">УРОВЕНЬ 2: ПОВОРОТЫ</div>
+          <div style="font-size:1.2rem; font-weight:900;">${(s.s2Theory + s.s2Prac).toFixed(1)} / 1.0 б.</div>
+        </div>
+        <div class="bd-card">
+          <div style="font-size:0.78rem; color:var(--vice-cyan); font-weight:800;">УРОВЕНЬ 3: СТРОЕВОЙ ШАГ</div>
+          <div style="font-size:1.2rem; font-weight:900;">${(s.s3Theory + s.s3Prac).toFixed(1)} / 1.0 б.</div>
+        </div>
+        <div class="bd-card">
+          <div style="font-size:0.78rem; color:var(--vice-cyan); font-weight:800;">УРОВЕНЬ 4: ПРИВЕТСТВИЕ</div>
+          <div style="font-size:1.2rem; font-weight:900;">${(s.s4Theory + s.s4Prac).toFixed(1)} / 1.0 б.</div>
+        </div>
+        <div class="bd-card">
+          <div style="font-size:0.78rem; color:var(--vice-gold); font-weight:800;">УРОВЕНЬ 5: БЛИЦ-ТЕСТ</div>
+          <div style="font-size:1.2rem; font-weight:900;">${s.s5Blitz.toFixed(1)} / 1.0 б.</div>
+        </div>
+      `;
+    }
+
+    function resetFullGame() {
+      location.reload();
+    }
+
+    // Инициализация при загрузке
+    updateHUD();
+  </script>
+</body>
+</html>
